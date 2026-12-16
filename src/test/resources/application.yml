@@ -27,3 +27,5 @@ findora:
   matching:
     threshold: 0.5
     top-n: 5
+  storage:
+    location: ./target/test-uploads

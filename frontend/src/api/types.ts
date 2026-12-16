@@ -63,6 +63,8 @@ export interface Match {
   categoryName?: string
   location: string
   dateReported: string
+  lostImagePath?: string
+  foundImagePath?: string
   score: number
   factors: Record<string, number>
 }

@@ -59,11 +59,14 @@ public class MatchingService {
             if (score.score() < threshold) {
                 continue;
             }
-            Long lostId = source.getItemType() == ItemType.LOST ? source.getId() : candidate.getId();
-            Long foundId = source.getItemType() == ItemType.FOUND ? source.getId() : candidate.getId();
+            boolean sourceIsLost = source.getItemType() == ItemType.LOST;
+            Long lostId = sourceIsLost ? source.getId() : candidate.getId();
+            Long foundId = sourceIsLost ? candidate.getId() : source.getId();
+            String lostImagePath = sourceIsLost ? source.getImagePath() : candidate.getImagePath();
+            String foundImagePath = sourceIsLost ? candidate.getImagePath() : source.getImagePath();
             results.add(new MatchResponse(lostId, foundId, candidate.getTitle(), candidate.getDescription(),
                     categoryNames.get(candidate.getCategoryId()), candidate.getLocation(),
-                    candidate.getDateReported(), score.score(), score.factors()));
+                    candidate.getDateReported(), lostImagePath, foundImagePath, score.score(), score.factors()));
         }
 
         results.sort(Comparator.comparingDouble(MatchResponse::score).reversed());

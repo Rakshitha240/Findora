@@ -4,8 +4,9 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useNavigate } from 'react-router-dom'
 import { z } from 'zod'
-import { api, errorMessage } from '../api/client'
+import { api, errorMessage, uploadItemImage } from '../api/client'
 import type { Category, Item } from '../api/types'
+import { PhotoPicker } from '../components/PhotoPicker'
 
 const schema = z.object({
   itemType: z.enum(['LOST', 'FOUND']),
@@ -22,6 +23,8 @@ export function ReportPage() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [error, setError] = useState('')
+  const [imageFile, setImageFile] = useState<File | null>(null)
+  const [imageError, setImageError] = useState('')
 
   const categoriesQuery = useQuery({
     queryKey: ['categories'],
@@ -42,11 +45,14 @@ export function ReportPage() {
 
   const onSubmit = handleSubmit(async (values) => {
     setError('')
+    setImageError('')
     try {
+      const imagePath = imageFile ? await uploadItemImage(imageFile) : undefined
       await api.post<Item>('/items', {
         ...values,
         categoryId: Number(values.categoryId),
         description: values.description || undefined,
+        imagePath,
       })
       await queryClient.invalidateQueries({ queryKey: ['items'] })
       navigate('/')
@@ -138,6 +144,16 @@ export function ReportPage() {
             {...register('description')}
           />
         </div>
+
+        <PhotoPicker
+          file={imageFile}
+          onFileChange={(file) => {
+            setImageFile(file)
+            setImageError('')
+          }}
+          error={imageError}
+          disabled={isSubmitting}
+        />
 
         {error && (
           <p className="sm:col-span-2 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</p>

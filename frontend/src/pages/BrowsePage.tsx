@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { CalendarDays, HandCoins, MapPin, Search, Sparkles } from 'lucide-react'
+import { CalendarDays, Eye, HandCoins, MapPin, Search, Sparkles } from 'lucide-react'
 import { useState } from 'react'
 import { api, errorMessage } from '../api/client'
 import type { Category, Claim, Item, Match } from '../api/types'
+import { ItemImage } from '../components/ItemImage'
 import { StatusBadge } from '../components/StatusBadge'
 
 interface Filters {
@@ -22,6 +23,7 @@ export function BrowsePage() {
   const [claimError, setClaimError] = useState('')
   const [claimSuccess, setClaimSuccess] = useState('')
   const [matchItem, setMatchItem] = useState<Item | null>(null)
+  const [detailItem, setDetailItem] = useState<Item | null>(null)
   const queryClient = useQueryClient()
 
   const categoriesQuery = useQuery({
@@ -195,6 +197,7 @@ export function BrowsePage() {
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {items.map((item) => (
           <article key={item.id} className="card flex flex-col gap-3">
+            <ItemImage path={item.imagePath} alt={item.title} className="h-40 w-full" />
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-wide text-indigo-600">
@@ -225,6 +228,13 @@ export function BrowsePage() {
               <button
                 type="button"
                 className="button-secondary px-3 py-1.5 text-xs"
+                onClick={() => setDetailItem(item)}
+              >
+                <Eye size={14} /> View
+              </button>
+              <button
+                type="button"
+                className="button-secondary px-3 py-1.5 text-xs"
                 onClick={() => {
                   setMatchItem(item)
                   setClaimError('')
@@ -249,6 +259,41 @@ export function BrowsePage() {
           </article>
         ))}
       </div>
+
+      {detailItem && (
+        <div className="fixed inset-0 z-20 flex items-center justify-center bg-slate-900/50 p-4">
+          <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl bg-white p-6 shadow-xl">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wide text-indigo-600">
+                  {detailItem.itemType}
+                </p>
+                <h2 className="text-xl font-bold">{detailItem.title}</h2>
+              </div>
+              <button type="button" className="button-secondary px-3 py-1.5" onClick={() => setDetailItem(null)}>
+                Close
+              </button>
+            </div>
+            <ItemImage
+              path={detailItem.imagePath}
+              alt={detailItem.title}
+              fit="contain"
+              className="mt-4 max-h-[55vh] w-full bg-slate-50"
+            />
+            <p className="mt-4 text-sm text-slate-600">
+              {detailItem.description || 'No description provided.'}
+            </p>
+            <div className="mt-3 space-y-1 text-sm text-slate-500">
+              <p className="flex items-center gap-1.5"><MapPin size={14} /> {detailItem.location}</p>
+              <p className="flex items-center gap-1.5">
+                <CalendarDays size={14} /> {new Date(detailItem.dateReported).toLocaleDateString()}
+              </p>
+              <p>{detailItem.categoryName} &middot; reported by {detailItem.reporterName}</p>
+            </div>
+            <div className="mt-4"><StatusBadge status={detailItem.status} /></div>
+          </div>
+        </div>
+      )}
 
       {selected && (
         <div className="fixed inset-0 z-20 flex items-center justify-center bg-slate-900/50 p-4">
@@ -302,7 +347,17 @@ export function BrowsePage() {
             <div className="mt-4 space-y-3">
               {(matchesQuery.data ?? []).map((match) => (
                 <div key={`${match.lostItemId}-${match.foundItemId}`} className="rounded-lg border border-slate-200 p-4">
-                  <div className="flex items-center justify-between gap-3">
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <p className="mb-1 text-xs font-semibold text-slate-500">Lost photo</p>
+                      <ItemImage path={match.lostImagePath} alt={`Lost item ${match.lostItemId}`} className="h-28 w-full" />
+                    </div>
+                    <div>
+                      <p className="mb-1 text-xs font-semibold text-slate-500">Found photo</p>
+                      <ItemImage path={match.foundImagePath} alt={`Found item ${match.foundItemId}`} className="h-28 w-full" />
+                    </div>
+                  </div>
+                  <div className="mt-3 flex items-center justify-between gap-3">
                     <p className="font-semibold">{match.title}</p>
                     <span className="rounded-full bg-indigo-100 px-2.5 py-0.5 text-xs font-bold text-indigo-700">
                       {Math.round(match.score * 100)}%

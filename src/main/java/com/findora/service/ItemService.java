@@ -21,9 +21,13 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Predicate;
+import java.util.regex.Pattern;
 
 @Service
 public class ItemService {
+
+    private static final Pattern SAFE_IMAGE_PATH =
+            Pattern.compile("/uploads/[a-f0-9-]{36}\\.(jpg|png|webp)");
 
     private final ItemRepository itemRepository;
     private final UserRepository userRepository;
@@ -50,7 +54,7 @@ public class ItemService {
         item.setCategoryId(request.categoryId());
         item.setLocation(request.location().trim());
         item.setDateReported(request.dateReported() == null ? LocalDate.now() : request.dateReported());
-        item.setImagePath(request.imagePath());
+        item.setImagePath(validateImagePath(request.imagePath()));
         item.setStatus(ItemStatus.ACTIVE);
         item.setReporterId(reporter.getId());
         itemRepository.save(item);
@@ -135,6 +139,16 @@ public class ItemService {
                         categoryNames.get(item.getCategoryId()),
                         reporterNames.get(item.getReporterId())))
                 .toList();
+    }
+
+    private static String validateImagePath(String imagePath) {
+        if (imagePath == null || imagePath.isBlank()) {
+            return null;
+        }
+        if (!SAFE_IMAGE_PATH.matcher(imagePath).matches()) {
+            throw ApiException.badRequest("Upload a valid image before submitting the report");
+        }
+        return imagePath;
     }
 
     private ItemResponse toResponse(ItemEntity item) {
