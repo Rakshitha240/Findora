@@ -49,6 +49,23 @@ export const userStorage = {
   set: (user: unknown) => localStorage.setItem(USER_KEY, JSON.stringify(user)),
 }
 
+export const ACCEPTED_IMAGE_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp']
+export const MAX_IMAGE_BYTES = 5 * 1024 * 1024
+
+export function imageUrl(path?: string | null): string | null {
+  if (!path) return null
+  if (path.startsWith('/') || path.startsWith('http://') || path.startsWith('https://') || path.startsWith('data:')) {
+    return path
+  }
+  return `/uploads/${path}`
+}
+
+export async function uploadItemImage(file: File): Promise<string> {
+  const form = new FormData()
+  form.append('file', file)
+  return (await api.post<{ imagePath: string }>('/items/images', form)).data.imagePath
+}
+
 export function errorMessage(error: unknown): string {
   if (axios.isAxiosError(error)) {
     const data = error.response?.data as

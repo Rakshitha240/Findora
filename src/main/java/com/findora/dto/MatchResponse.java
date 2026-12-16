@@ -11,6 +11,8 @@ public record MatchResponse(
         String categoryName,
         String location,
         LocalDate dateReported,
+        String lostImagePath,
+        String foundImagePath,
         double score,
         Map<String, Double> factors
 ) {

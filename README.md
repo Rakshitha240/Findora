@@ -22,6 +22,13 @@ Findora is a full-stack Java application. The backend is a Spring Boot REST API 
 - Undo the most recent administrative action (command + stack based).
 - Browse every item record.
 
+### Item photos
+- Report lost or found items with an optional photo taken with the device camera or uploaded from the gallery/computer.
+- Preview, remove or replace the photo before submitting a report.
+- JPG, JPEG, PNG and WEBP images up to 5 MB are accepted; uploads require authentication.
+- Photos are stored under a configurable directory (`findora.storage.location`) and served at `/uploads/{filename}`.
+- Item cards, item details and match suggestions show the stored photos side by side for visual comparison.
+
 ### Smart matching
 The scoring engine compares a lost report with active found reports:
 
@@ -225,6 +232,7 @@ All endpoints are under `/api` except Actuator and Swagger. Protected endpoints 
 | GET | `/categories/tree` | Authenticated | Category hierarchy |
 | GET | `/items` | Authenticated | Search/filter (`q`, `type`, `status`, `categoryId`, `location`) |
 | POST | `/items` | Authenticated | Report a lost or found item |
+| POST | `/items/images` | Authenticated | Upload an item photo (`multipart/form-data`, field `file`) |
 | GET | `/items/mine` | Authenticated | Current user's reports |
 | GET | `/items/{id}` | Authenticated | Item detail |
 | GET | `/items/{id}/matches` | Authenticated | Top match suggestions with score breakdown |
@@ -253,6 +261,8 @@ Key properties in `src/main/resources/application.yml` (override with environmen
 | `findora.admin.password` | `FINDORA_ADMIN_PASSWORD` | `Admin@123` |
 | `findora.matching.threshold` | — | `0.5` |
 | `findora.matching.top-n` | — | `5` |
+| `findora.storage.location` | `FINDORA_STORAGE_LOCATION` | `./data/uploads` |
+| `findora.storage.max-file-size` | `FINDORA_MAX_IMAGE_BYTES` | `5242880` (5 MB) |
 
 For PostgreSQL, activate the `postgres` profile and set `JDBC_DATABASE_URL`, `JDBC_DATABASE_USERNAME`, `JDBC_DATABASE_PASSWORD`.
 
@@ -267,6 +277,7 @@ cd frontend; npm run build
 
 - `WeightedMatchingEngineTest` — scoring and similarity units.
 - `AuthFlowIntegrationTest` — registration, login, profile access and anonymous rejection through MockMvc.
+- `ImageUploadIntegrationTest` — upload validation, photo attachment to lost/found items and photo visibility in match suggestions through MockMvc.
 - `DataStructureTestRunner` — offline harness for the manual data structures (kept from Phase 2; run its `main` with `javac`/IDE).
 
 Testcontainers dependencies are included so repository tests can be extended to run against a real PostgreSQL instance.
@@ -279,6 +290,7 @@ Testcontainers dependencies are included so repository tests can be extended to 
 - Stateless JWT authentication with role claims.
 - Method-level authorization (`@PreAuthorize`) plus URL-level rules; UI hiding is not treated as security.
 - Bean validation on every request DTO.
+- Photo uploads require authentication, validate MIME type and magic bytes, use generated filenames and reject unsafe paths.
 - JPA parameter binding (no string-built SQL) and Flyway-owned schema.
 - CORS restricted to configured origins.
 - Secrets supplied through environment variables in deployment.
